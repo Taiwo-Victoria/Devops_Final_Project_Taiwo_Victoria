@@ -1,3 +1,5 @@
+def containerId = ''
+
 pipeline {
     agent any
 
@@ -20,10 +22,11 @@ pipeline {
         stage('Run') {
             steps {
                 script {
-                    def output = bat(script: "docker run -d ${IMAGE_NAME}", returnStdout: true).trim()
+                    def output = bat(script: "@docker run -d ${IMAGE_NAME}", returnStdout: true).trim()
                     def lines = output.split('\n')
-                    env.CONTAINER_ID = lines[-1].trim()
-                    echo "Started container with ID: ${env.CONTAINER_ID}"
+                    containerId = lines[-1].trim()
+                    env.CONTAINER_ID = containerId
+                    echo "Started container with ID: ${containerId}"
                 }
             }
         }
@@ -42,7 +45,7 @@ pipeline {
                         def expectedSum = vars[2].toFloat()
 
                         def output = bat(
-                            script: "docker exec ${env.CONTAINER_ID} python /app/sum.py ${arg1} ${arg2}",
+                            script: "@docker exec ${containerId} python /app/sum.py ${arg1} ${arg2}",
                             returnStdout: true
                         ).trim()
                         def result = output.split('\n')[-1].trim().toFloat()
@@ -75,10 +78,10 @@ pipeline {
     post {
         always {
             script {
-                if (env.CONTAINER_ID) {
-                    bat "docker stop ${env.CONTAINER_ID}"
-                    bat "docker rm ${env.CONTAINER_ID}"
-                    echo "Cleaned up container: ${env.CONTAINER_ID}"
+                if (containerId) {
+                    bat "docker stop ${containerId}"
+                    bat "docker rm ${containerId}"
+                    echo "Cleaned up container: ${containerId}"
                 }
             }
         }
